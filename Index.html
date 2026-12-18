@@ -1,0 +1,1437 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>أبطال القصص - تحدي السفينة</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <!-- مكتبة html2canvas لتحويل النتيجة لصورة قابلة للمشاركة -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <!-- مكتبة Confetti لقصاصات الورق الملونة -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700;900&display=swap');
+        
+        body {
+            font-family: 'Tajawal', sans-serif;
+            background: linear-gradient(135deg, #74ebd5 0%, #ACB6E5 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+            user-select: none;
+        }
+
+        .screen {
+            display: none;
+            min-height: 100vh;
+            width: 100%;
+            padding: 20px;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .screen.active {
+            display: flex;
+        }
+
+        /* شريط التنقل العلوي الموحد (يتمدد بعرض الشاشة على الديسكتوب) */
+        .top-nav {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            background: rgba(255, 255, 255, 0.94);
+            backdrop-filter: blur(12px);
+            display: none;
+            z-index: 50;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.6);
+        }
+        .top-nav.visible {
+            display: block;
+        }
+        .desktop-nav-tab {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 22px;
+            border-radius: 14px;
+            font-weight: 800;
+            font-size: 1rem;
+            color: #546E7A;
+            background: transparent;
+            border: none;
+            cursor: pointer;
+            transition: all 0.25s ease;
+        }
+        .desktop-nav-tab:hover {
+            background: #F1F5F9;
+            color: #1565C0;
+        }
+        .desktop-nav-tab.active {
+            background: #E3F2FD;
+            color: #1565C0;
+            box-shadow: 0 2px 8px rgba(21, 101, 192, 0.15);
+        }
+
+        /* Avatar Styles */
+        .avatar-option {
+            width: 70px;
+            height: 70px;
+            border-radius: 50%;
+            border: 4px solid transparent;
+            cursor: pointer;
+            transition: all 0.3s;
+            object-fit: cover;
+        }
+        .avatar-option.selected {
+            border-color: #4CAF50;
+            transform: scale(1.1);
+            box-shadow: 0 0 15px rgba(76, 175, 80, 0.5);
+        }
+
+        /* Map Styles */
+        .map-container {
+            display: flex;
+            flex-direction: column;
+            gap: 30px;
+            padding: 40px 20px;
+            align-items: center;
+            background: url('https://www.transparenttextures.com/patterns/cubes.png');
+        }
+        
+        .level-node {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            background: #e0e0e0;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            font-weight: bold;
+            position: relative;
+            cursor: pointer;
+            border: 4px solid white;
+            box-shadow: 0 6px 15px rgba(0,0,0,0.2);
+            transition: transform 0.3s;
+        }
+        
+        .level-node:nth-child(even) { align-self: flex-start; margin-right: 20%; }
+        .level-node:nth-child(odd) { align-self: flex-end; margin-left: 20%; }
+
+        /* تنسيق الخريطة والواجهة على شاشات الكمبيوتر والتابلت */
+        @media (min-width: 768px) {
+            .bottom-nav {
+                display: none !important;
+            }
+            .map-container {
+                display: grid;
+                grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
+                gap: 55px 24px;
+                padding: 60px 32px 50px;
+                justify-items: center;
+                align-items: center;
+            }
+            .level-node:nth-child(even),
+            .level-node:nth-child(odd) {
+                align-self: center;
+                margin-left: 0;
+                margin-right: 0;
+            }
+            #ship-container {
+                max-width: 100%;
+                height: 320px;
+            }
+        }
+
+        .level-node.unlocked {
+            background: linear-gradient(135deg, #FFCA28, #FF8F00);
+            border-color: #FFF8E1;
+        }
+        .level-node.unlocked:active { transform: scale(0.95); }
+
+        .level-node.locked {
+            opacity: 0.7;
+            cursor: not-allowed;
+            background: #9E9E9E;
+        }
+
+        .avatar-on-map {
+            position: absolute;
+            top: -45px;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            border: 4px solid #4CAF50;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.4);
+            animation: bounceMap 1.5s infinite ease-in-out;
+            background: white;
+            object-fit: cover;
+            z-index: 10;
+        }
+
+        @keyframes bounceMap {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-15px); }
+        }
+
+        .level-title {
+            position: absolute;
+            width: 150px;
+            text-align: center;
+            bottom: -35px;
+            font-size: 0.9rem;
+            color: #1A237E;
+            font-weight: 900;
+            background: rgba(255,255,255,0.8);
+            padding: 2px 8px;
+            border-radius: 10px;
+        }
+
+        /* SVG Ship Building Area */
+        #ship-container {
+            width: 100%;
+            max-width: 300px;
+            height: 250px;
+            margin: 0 auto;
+            position: relative;
+        }
+
+        .ship-part {
+            opacity: 0;
+            transform: translateY(-30px);
+            transition: all 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        
+        .ship-part.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* Error Animation */
+        @keyframes shake {
+            0% { transform: translateX(0); }
+            25% { transform: translateX(-10px) rotate(-5deg); }
+            50% { transform: translateX(10px) rotate(5deg); }
+            75% { transform: translateX(-10px) rotate(-5deg); }
+            100% { transform: translateX(0); }
+        }
+        .shake-error {
+            animation: shake 0.5s ease-in-out;
+        }
+
+        /* General UI */
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+        }
+
+        .btn-game {
+            background: linear-gradient(to bottom, #4CAF50, #45a049);
+            color: white;
+            border: none;
+            border-radius: 15px;
+            padding: 12px 20px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            box-shadow: 0 6px 0 #2E7D32;
+            transition: all 0.1s;
+            cursor: pointer;
+            width: 100%;
+            margin-bottom: 10px;
+        }
+        .btn-game:active {
+            transform: translateY(6px);
+            box-shadow: 0 0 0 #2E7D32;
+        }
+        
+        .btn-answer {
+            background: white;
+            color: #333;
+            border: 2px solid #e0e0e0;
+            border-radius: 15px;
+            padding: 15px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            box-shadow: 0 4px 0 #bdbdbd;
+            transition: all 0.1s;
+            cursor: pointer;
+            width: 100%;
+            text-align: right;
+            margin-bottom: 12px;
+        }
+        .btn-answer:active {
+            transform: translateY(4px);
+            box-shadow: 0 0 0 #bdbdbd;
+        }
+
+        /* Certificate Styles */
+        #certificate {
+            background: url('https://www.transparenttextures.com/patterns/cubes.png'), linear-gradient(135deg, #FFD54F, #FF8F00);
+            color: #fff;
+            border: 8px solid #FFF;
+            border-radius: 20px;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        /* شريط التابات السفلي */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: rgba(255, 255, 255, 0.96);
+            backdrop-filter: blur(12px);
+            display: none;
+            justify-content: space-around;
+            align-items: center;
+            padding: 10px 16px 14px;
+            box-shadow: 0 -6px 25px rgba(0, 0, 0, 0.12);
+            border-top-left-radius: 24px;
+            border-top-right-radius: 24px;
+            z-index: 50;
+            max-width: 500px;
+            margin: 0 auto;
+        }
+        .bottom-nav.visible {
+            display: flex;
+        }
+        .nav-tab {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            color: #78909C;
+            font-weight: 700;
+            font-size: 0.9rem;
+            padding: 8px 24px;
+            border-radius: 16px;
+            transition: all 0.25s ease;
+            cursor: pointer;
+            border: none;
+            background: transparent;
+        }
+        .nav-tab.active {
+            color: #1565C0;
+            background: #E3F2FD;
+            transform: translateY(-2px);
+        }
+
+        /* مشغل الصوت */
+        .audio-range {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 8px;
+            border-radius: 10px;
+            background: #BBDEFB;
+            outline: none;
+            cursor: pointer;
+        }
+        .audio-range::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #1976D2;
+            border: 3px solid #fff;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+            cursor: pointer;
+        }
+
+        /* موجات صوتية متحركة */
+        .sound-wave {
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            gap: 4px;
+            height: 24px;
+        }
+        .sound-wave span {
+            width: 5px;
+            height: 8px;
+            background: #FFCA28;
+            border-radius: 4px;
+            transition: height 0.2s;
+        }
+        .sound-wave.playing span {
+            animation: waveAnim 0.8s infinite ease-in-out;
+        }
+        .sound-wave.playing span:nth-child(2) { animation-delay: 0.15s; }
+        .sound-wave.playing span:nth-child(3) { animation-delay: 0.3s; }
+        .sound-wave.playing span:nth-child(4) { animation-delay: 0.45s; }
+        .sound-wave.playing span:nth-child(5) { animation-delay: 0.6s; }
+        @keyframes waveAnim {
+            0%, 100% { height: 6px; }
+            50% { height: 24px; }
+        }
+
+        /* إشعار مخصص بديل لـ alert */
+        #toastBox {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%) translateY(-100px);
+            background: #263238;
+            color: #fff;
+            padding: 12px 24px;
+            border-radius: 50px;
+            font-weight: bold;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.25);
+            z-index: 100;
+            transition: transform 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            text-align: center;
+            max-width: 90%;
+        }
+        #toastBox.show {
+            transform: translateX(-50%) translateY(0);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- إشعار مخصص -->
+    <div id="toastBox"></div>
+
+    <!-- الشريط العلوي الموحد (يظهر في شاشتي الاستماع والتحديات) -->
+    <header id="topNav" class="top-nav">
+        <div class="w-full max-w-md md:max-w-5xl lg:max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-4">
+            <!-- بيانات البطل -->
+            <div class="flex items-center gap-3">
+                <img id="navAvatar" src="" class="w-11 h-11 rounded-full border-2 border-blue-400 object-cover shadow-sm bg-white">
+                <div>
+                    <p class="text-xs text-gray-500 font-bold">أهلاً يا بطل</p>
+                    <h3 id="navPlayerName" class="font-black text-blue-800 text-base leading-tight"></h3>
+                </div>
+            </div>
+
+            <!-- تابات التنقل لشاشات الكمبيوتر والتابلت -->
+            <div class="hidden md:flex items-center gap-2 bg-gray-100 p-1.5 rounded-2xl">
+                <button id="desktop-tab-listen" onclick="switchTab('listen')" class="desktop-nav-tab active">
+                    <i class="fas fa-headphones"></i>
+                    <span>الاستماع للحلقات</span>
+                </button>
+                <button id="desktop-tab-map" onclick="switchTab('map')" class="desktop-nav-tab">
+                    <i class="fas fa-map-marked-alt"></i>
+                    <span>التحديات</span>
+                </button>
+            </div>
+
+            <!-- زر الخروج -->
+            <button onclick="showScreen('screen-login')" class="text-gray-500 hover:text-red-600 hover:bg-red-50 bg-gray-100 px-3.5 py-2 rounded-xl text-sm font-bold transition cursor-pointer">
+                <i class="fas fa-sign-out-alt ml-1"></i> خروج
+            </button>
+        </div>
+    </header>
+
+    <!-- شاشة تفعيل كود الاشتراك (Supabase) -->
+    <div id="screen-activation" class="screen active">
+        <div class="glass-panel p-6 md:p-10 w-full max-w-md md:max-w-lg text-center">
+            <div class="w-20 h-20 mx-auto mb-4 rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-700 text-yellow-300 flex items-center justify-center text-4xl shadow-lg">
+                <i class="fas fa-key"></i>
+            </div>
+            <h1 class="text-3xl font-black text-blue-800 mb-2">أبطال القصص</h1>
+            <p class="text-gray-600 font-bold mb-6">أدخل كود الاشتراك الخاص بك لفتح الحلقات والتحديات</p>
+
+            <div class="mb-4">
+                <input type="text" id="accessCodeInput" dir="ltr" placeholder="مثال: BATAL-1001"
+                    class="w-full p-4 text-center text-xl font-black tracking-widest uppercase border-2 border-blue-300 rounded-xl focus:outline-none focus:border-blue-600 bg-white"
+                    onkeydown="if(event.key === 'Enter') verifyAccessCode()">
+            </div>
+
+            <!-- رسالة حالة التحقق -->
+            <div id="activationStatusMsg" class="hidden mb-4 p-3 rounded-xl text-sm font-bold"></div>
+
+            <button id="activateBtn" onclick="verifyAccessCode()" class="btn-game text-xl py-3.5 flex items-center justify-center gap-2">
+                <span>تفعيل الاشتراك</span>
+                <i class="fas fa-unlock-alt"></i>
+            </button>
+
+            <p class="text-xs text-gray-500 font-bold mt-4">
+                <i class="fas fa-shield-alt text-blue-500 ml-1"></i>
+                الاشتراك محمي ويعمل على الأجهزة المصرح بها فقط
+            </p>
+        </div>
+    </div>
+
+    <!-- الشاشة الأولى: تسجيل الدخول -->
+    <div id="screen-login" class="screen">
+        <div class="glass-panel p-6 md:p-10 w-full max-w-md md:max-w-3xl text-center">
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-6 md:gap-8 items-center">
+                <!-- القسم الترحيبي (يظهر بجانب النموذج على الكمبيوتر) -->
+                <div class="md:col-span-5 flex flex-col items-center justify-center md:bg-gradient-to-br md:from-blue-600 md:to-indigo-700 md:text-white md:rounded-2xl md:p-8 md:h-full md:shadow-lg">
+                    <div class="w-16 h-16 md:w-20 md:h-20 rounded-2xl bg-blue-100 md:bg-white md:bg-opacity-20 flex items-center justify-center text-3xl md:text-4xl text-blue-600 md:text-yellow-300 mb-3 shadow-inner">
+                        <i class="fas fa-ship"></i>
+                    </div>
+                    <h1 class="text-3xl font-black text-blue-600 md:text-white mb-2">أبطال القصص</h1>
+                    <p class="text-gray-600 md:text-blue-100 font-bold text-sm md:text-base">استمع للحلقات وابدأ مغامرة التحديات الممتعة!</p>
+                </div>
+
+                <!-- نموذج التسجيل -->
+                <div class="md:col-span-7">
+                    <input type="text" id="playerNameInput" placeholder="اكتب اسمك يا بطل..." class="w-full p-4 mb-3 text-center text-xl border-2 border-blue-300 rounded-xl focus:outline-none focus:border-blue-500">
+                    <input type="number" id="playerAgeInput" placeholder="عمرك كام سنة؟" class="w-full p-4 mb-5 text-center text-xl border-2 border-blue-300 rounded-xl focus:outline-none focus:border-blue-500" min="4" max="15">
+                    
+                    <p class="text-gray-700 font-bold mb-3">اختر شخصيتك أو ارفع صورتك:</p>
+                    <div class="flex justify-center gap-4 mb-6">
+                        <!-- استخدام صور 3D Style مبهجة -->
+                        <img src="https://api.dicebear.com/7.x/micah/svg?seed=Buster&backgroundColor=b6e3f4" class="avatar-option selected" onclick="selectAvatar(this)" alt="ولد">
+                        <img src="https://api.dicebear.com/7.x/micah/svg?seed=Lilly&backgroundColor=ffdfbf" class="avatar-option" onclick="selectAvatar(this)" alt="بنت">
+                        
+                        <div class="relative">
+                            <input type="file" id="imageUpload" accept="image/*" class="hidden" onchange="handleImageUpload(event)">
+                            <label for="imageUpload" class="avatar-option flex items-center justify-center bg-gray-200 text-gray-500 text-2xl hover:bg-gray-300">
+                                <i class="fas fa-camera"></i>
+                            </label>
+                            <img id="customAvatarPreview" src="" class="avatar-option hidden absolute top-0 right-0" onclick="selectAvatar(this)">
+                        </div>
+                    </div>
+
+                    <button onclick="startGame()" class="btn-game text-xl py-3 mt-2">
+                        ابدأ المغامرة <i class="fas fa-rocket mr-2"></i>
+                    </button>
+
+                    <button onclick="logoutSubscription()" class="mt-3 text-xs text-gray-500 hover:text-red-600 font-bold underline cursor-pointer bg-transparent border-0">
+                        <i class="fas fa-key ml-1"></i> تغيير كود الاشتراك
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- شاشة الاستماع للحلقات -->
+    <div id="screen-listen" class="screen justify-start pt-24 pb-28 md:pb-12" style="background: linear-gradient(135deg, #E3F2FD 0%, #BBDEFB 50%, #C5CAE9 100%);">
+        <div class="w-full max-w-md md:max-w-5xl lg:max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
+            
+            <!-- كارت مشغل الحلقات (عمود يمين على الكمبيوتر) -->
+            <div class="md:col-span-5 lg:col-span-5 md:sticky md:top-24 rounded-3xl p-6 text-white shadow-xl relative overflow-hidden" style="background: linear-gradient(135deg, #1E88E5 0%, #3949AB 100%);">
+                <div class="flex items-center justify-between mb-4">
+                    <span id="playerEpisodeBadge" class="bg-yellow-400 text-blue-900 text-xs font-black px-3 py-1 rounded-full shadow-sm">الحلقة الأولى</span>
+                    <div id="soundWave" class="sound-wave">
+                        <span></span><span></span><span></span><span></span><span></span>
+                    </div>
+                </div>
+
+                <div class="text-center mb-5">
+                    <div class="w-20 h-20 mx-auto mb-3 rounded-2xl bg-white bg-opacity-20 flex items-center justify-center text-4xl shadow-inner border border-white border-opacity-30">
+                        <i class="fas fa-headphones-alt text-yellow-300"></i>
+                    </div>
+                    <h2 id="playerEpisodeTitle" class="text-2xl font-black mb-1">بداية الخلق</h2>
+                    <p id="audioFileName" class="text-blue-100 text-sm font-bold">استمع جيداً للحلقة قبل بدء التحدي</p>
+                </div>
+
+                <!-- عنصر الصوت الفعلي -->
+                <audio id="episodeAudio" preload="metadata"></audio>
+
+                <!-- شريط التقدم والوقت -->
+                <div class="mb-4">
+                    <input type="range" id="audioProgress" class="audio-range" value="0" min="0" max="100" step="0.1">
+                    <div class="flex justify-between text-xs font-bold text-blue-100 mt-1" dir="ltr">
+                        <span id="currentTimeLabel">00:00</span>
+                        <span id="durationLabel">00:00</span>
+                    </div>
+                </div>
+
+                <!-- أزرار التحكم بالصوت -->
+                <div class="flex items-center justify-center gap-6 mb-5" dir="ltr">
+                    <button onclick="seekAudio(-10)" class="w-12 h-12 rounded-full bg-white bg-opacity-20 hover:bg-opacity-30 flex items-center justify-center text-lg transition active:scale-95" title="رجوع 10 ثواني">
+                        <i class="fas fa-undo-alt"></i>
+                    </button>
+                    
+                    <button id="playPauseBtn" onclick="togglePlay()" class="w-16 h-16 rounded-full bg-yellow-400 hover:bg-yellow-300 text-blue-900 flex items-center justify-center text-2xl shadow-lg transition active:scale-95">
+                        <i id="playPauseIcon" class="fas fa-play"></i>
+                    </button>
+                    
+                    <button onclick="seekAudio(10)" class="w-12 h-12 rounded-full bg-white bg-opacity-20 hover:bg-opacity-30 flex items-center justify-center text-lg transition active:scale-95" title="تقديم 10 ثواني">
+                        <i class="fas fa-redo-alt"></i>
+                    </button>
+                </div>
+
+                <!-- زر تجربة ملف صوتي من الجهاز وزر بدء التحدي -->
+                <div class="border-t border-white border-opacity-20 pt-4 flex flex-col gap-2">
+                    <input type="file" id="localAudioInput" accept="audio/*" class="hidden" onchange="loadLocalAudio(event)">
+                    <label for="localAudioInput" class="w-full py-2.5 px-4 rounded-xl bg-white bg-opacity-15 hover:bg-opacity-25 text-center text-sm font-bold cursor-pointer transition flex items-center justify-center gap-2">
+                        <i class="fas fa-upload text-yellow-300"></i>
+                        <span>تجربة ملف صوتي (MP3) من جهازك</span>
+                    </label>
+                    <button onclick="startCurrentEpisodeChallenge()" class="w-full py-3 px-4 rounded-xl bg-green-500 hover:bg-green-400 text-white font-black text-base shadow-md transition active:scale-95 flex items-center justify-center gap-2 mt-1">
+                        <i class="fas fa-gamepad"></i>
+                        <span>سمعت الحلقة؟ ابدأ التحدي الآن!</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- قائمة الحلقات (عمود شمال على الكمبيوتر وشبكة عرضية) -->
+            <div class="md:col-span-7 lg:col-span-7 glass-panel p-5">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="font-black text-gray-800 text-lg flex items-center gap-2">
+                        <i class="fas fa-list-ul text-blue-600"></i>
+                        قائمة الحلقات
+                    </h3>
+                    <span class="text-xs font-bold bg-blue-100 text-blue-700 px-3 py-1 rounded-full">30 حلقة</span>
+                </div>
+                <div id="episodesList" class="grid grid-cols-1 lg:grid-cols-2 gap-3 max-h-72 md:max-h-[68vh] overflow-y-auto pl-1">
+                    <!-- يتم توليد الحلقات هنا -->
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- شاشة الخريطة (التحديات) -->
+    <div id="screen-map" class="screen justify-start pt-24 pb-28 md:pb-12" style="background: linear-gradient(135deg, #81D4FA 0%, #B39DDB 100%);">
+        <div class="w-full max-w-md md:max-w-5xl lg:max-w-6xl mx-auto flex flex-col gap-5">
+            <div class="text-center">
+                <h2 class="text-2xl md:text-3xl font-black text-white drop-shadow-md">خريطة التحديات (30 حلقة)</h2>
+                <p class="text-white text-opacity-90 font-bold text-sm md:text-base mt-1">اختر الحلقة المفتوحة وابدأ المغامرة</p>
+            </div>
+            <div id="map-path" class="map-container rounded-3xl shadow-inner bg-white bg-opacity-25 backdrop-blur-sm">
+                <!-- سيتم توليد الحلقات هنا بواسطة الجافاسكريبت -->
+            </div>
+        </div>
+    </div>
+
+    <!-- الشاشة الثانية: اللعب -->
+    <div id="screen-game" class="screen">
+        <div class="w-full max-w-lg md:max-w-5xl mx-auto">
+            
+            <!-- الهيدر (المعلومات) -->
+            <div class="flex justify-between items-center glass-panel p-4 mb-5">
+                <div class="flex items-center gap-3">
+                    <button onclick="showScreen('screen-map')" class="bg-blue-50 hover:bg-blue-100 text-blue-700 w-10 h-10 rounded-xl flex items-center justify-center transition cursor-pointer" title="العودة للخريطة">
+                        <i class="fas fa-arrow-right"></i>
+                    </button>
+                    <img id="gameAvatar" src="" class="w-12 h-12 rounded-full border-2 border-white shadow object-cover">
+                    <span id="gamePlayerName" class="font-bold text-lg text-blue-800"></span>
+                </div>
+                <div class="flex items-center gap-4">
+                    <div class="text-left text-red-500 text-xl font-bold bg-red-50 px-4 py-1.5 rounded-xl">
+                        <i class="fas fa-heart"></i> <span id="livesCount">3</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- تخطيط اللعب (عمودين بالعرض على الكمبيوتر، وعمودي على الموبايل) -->
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-5 items-stretch">
+                <!-- منطقة بناء السفينة -->
+                <div class="md:col-span-5 glass-panel p-5 text-center flex flex-col justify-between">
+                    <div class="flex justify-between text-sm font-bold text-gray-600 mb-2">
+                        <span>أجزاء السفينة:</span>
+                        <span id="woodCount" class="text-blue-700 font-black">0 / 10</span>
+                    </div>
+                    <div id="ship-container" class="flex-1 flex items-center justify-center">
+                        <!-- SVG Ship -->
+                        <svg viewBox="0 0 200 180" width="100%" height="100%">
+                            <!-- أمواج البحر الثابتة -->
+                            <path d="M 10 155 Q 35 145 60 155 T 110 155 T 160 155 T 195 155 L 195 175 L 10 175 Z" fill="#4FC3F7" opacity="0.6"/>
+                            <!-- جزء 0: قاع السفينة -->
+                            <g id="ship-part-0" class="ship-part">
+                                <path d="M 35 130 L 165 130 L 150 152 L 50 152 Z" fill="#6D4C41"/>
+                            </g>
+                            <!-- جزء 1: هيكل السفينة الأوسط -->
+                            <g id="ship-part-1" class="ship-part">
+                                <path d="M 25 112 L 175 112 L 165 130 L 35 130 Z" fill="#8D6E63"/>
+                            </g>
+                            <!-- جزء 2: حافة السطح والنوافذ -->
+                            <g id="ship-part-2" class="ship-part">
+                                <rect x="22" y="106" width="156" height="8" rx="3" fill="#5D4037"/>
+                                <circle cx="55" cy="122" r="4" fill="#FFD54F"/>
+                                <circle cx="100" cy="122" r="4" fill="#FFD54F"/>
+                                <circle cx="145" cy="122" r="4" fill="#FFD54F"/>
+                            </g>
+                            <!-- جزء 3: جسم الكابينة -->
+                            <g id="ship-part-3" class="ship-part">
+                                <rect x="70" y="88" width="60" height="18" rx="3" fill="#A1887F"/>
+                            </g>
+                            <!-- جزء 4: نافذة الكابينة العلوية -->
+                            <g id="ship-part-4" class="ship-part">
+                                <rect x="85" y="70" width="30" height="20" rx="2" fill="#8D6E63"/>
+                                <circle cx="100" cy="80" r="6" fill="#81D4FA"/>
+                            </g>
+                            <!-- جزء 5: سقف الكابينة -->
+                            <g id="ship-part-5" class="ship-part">
+                                <path d="M 65 90 L 135 90 L 100 65 Z" fill="#D84315"/>
+                            </g>
+                            <!-- جزء 6: سارية الشراع (العمود) -->
+                            <g id="ship-part-6" class="ship-part">
+                                <rect x="145" y="40" width="6" height="80" fill="#4E342E"/>
+                                <rect x="125" y="55" width="46" height="4" fill="#5D4037"/>
+                            </g>
+                            <!-- جزء 7: الشراع السفلي الكبير -->
+                            <g id="ship-part-7" class="ship-part">
+                                <path d="M 145 60 Q 180 80 145 110 Z" fill="#FAFAFA"/>
+                            </g>
+                            <!-- جزء 8: الشراع العلوي الصغير -->
+                            <g id="ship-part-8" class="ship-part">
+                                <path d="M 145 20 Q 165 35 145 55 Z" fill="#F5F5F5"/>
+                            </g>
+                            <!-- جزء 9: العلم على القمة -->
+                            <g id="ship-part-9" class="ship-part">
+                                <path d="M 145 10 L 175 20 L 145 30 Z" fill="#F44336"/>
+                            </g>
+                        </svg>
+                    </div>
+                </div>
+
+                <!-- منطقة الأسئلة -->
+                <div class="md:col-span-7 glass-panel p-6 flex flex-col justify-center">
+                    <div class="flex justify-between items-start gap-3 mb-5">
+                        <h2 id="questionText" class="text-xl md:text-2xl font-bold text-gray-800 leading-relaxed">جاري تحميل السؤال...</h2>
+                        <button onclick="readQuestion()" class="bg-blue-100 text-blue-600 p-3 rounded-full hover:bg-blue-200 transition shrink-0 cursor-pointer" title="قراءة السؤال">
+                            <i class="fas fa-volume-up text-xl"></i>
+                        </button>
+                    </div>
+                    
+                    <div id="answersContainer" class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-2">
+                        <!-- سيتم إضافة الأزرار هنا بالكود -->
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- الشاشة الثالثة: الخسارة -->
+    <div id="screen-lose" class="screen">
+        <div class="glass-panel p-8 w-full max-w-md text-center">
+            <i class="fas fa-water text-6xl text-blue-500 mb-4"></i>
+            <h2 class="text-3xl font-black text-red-600 mb-4">أوه لا!</h2>
+            <p class="text-xl text-gray-700 mb-6">لقد نفدت محاولاتك والسفينة لم تكتمل.</p>
+            <button onclick="resetGame()" class="btn-game bg-blue-500 hover:bg-blue-600">
+                حاول مرة أخرى <i class="fas fa-redo mr-2"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- الشاشة الرابعة: الفوز والشهادة -->
+    <div id="screen-win" class="screen">
+        <div class="w-full max-w-md flex flex-col items-center">
+            
+            <!-- الشهادة التي سيتم التقاط صورة لها -->
+            <div id="certificate" class="p-8 w-full mb-6 relative overflow-hidden">
+                <div class="absolute top-0 left-0 w-full h-full opacity-20 pointer-events-none" style="background-image: url('data:image/svg+xml,%3Csvg width=\'60\' height=\'60\' viewBox=\'0 0 60 60\' xmlns=\'http://www.w3.org/2000/svg\'%3E%3Cg fill=\'none\' fill-rule=\'evenodd\'%3E%3Cg fill=\'%23ffffff\' fill-opacity=\'1\'%3E%3Cpath d=\'M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z\'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E');"></div>
+                
+                <h2 class="text-3xl font-black text-white mb-2 shadow-sm drop-shadow-md">بطل الحلقة الأولى!</h2>
+                <p class="text-lg text-white mb-6 font-bold drop-shadow">لقد نجحت في بناء السفينة كاملة</p>
+                
+                <img id="certAvatar" src="" class="w-28 h-28 rounded-full border-4 border-white shadow-lg mx-auto mb-4 object-cover">
+                <h3 id="certName" class="text-2xl font-bold text-white mb-4 bg-black bg-opacity-30 inline-block px-6 py-2 rounded-full"></h3>
+                
+                <div class="flex justify-center gap-4 text-white font-bold bg-white bg-opacity-20 rounded-xl p-3">
+                    <div>
+                        <div class="text-sm">النتيجة</div>
+                        <div class="text-2xl">10/10</div>
+                    </div>
+                    <div class="w-px bg-white opacity-50"></div>
+                    <div>
+                        <div class="text-sm">المحاولات الخاطئة</div>
+                        <div id="certErrors" class="text-2xl">0</div>
+                    </div>
+                </div>
+                
+                <div class="mt-6 text-sm text-white opacity-80 font-bold">
+                    تطبيق أبطال القصص
+                </div>
+            </div>
+
+            <button onclick="shareResult()" class="btn-game bg-green-500 hover:bg-green-600 mb-4" style="box-shadow: 0 6px 0 #1B5E20;">
+                حفظ الصورة ومشاركتها <i class="fas fa-share-alt mr-2"></i>
+            </button>
+            <button onclick="resetGame()" class="text-white bg-blue-500 p-3 rounded-xl font-bold w-full">
+                العودة للبداية
+            </button>
+
+        </div>
+    </div>
+
+    <!-- شريط التنقل السفلي (التابات) -->
+    <nav id="bottomNav" class="bottom-nav">
+        <button id="tab-listen" onclick="switchTab('listen')" class="nav-tab active">
+            <i class="fas fa-headphones text-xl"></i>
+            <span>الاستماع للحلقات</span>
+        </button>
+        <button id="tab-map" onclick="switchTab('map')" class="nav-tab">
+            <i class="fas fa-map-marked-alt text-xl"></i>
+            <span>التحديات</span>
+        </button>
+    </nav>
+
+    <script>
+        // --- البيانات والأسئلة (تعدل من هنا) ---
+        
+        // أسئلة مستوى 4 لـ 7 سنوات
+        const questions_4_7 = [
+            { q: "مين اللي خلق الدنيا دي كلها؟", a: ["الناس", "العصافير", "ربنا سبحانه وتعالى", "الشجر"], correct: 2 },
+            { q: "ربنا خلق الأرض والسما في كام يوم؟", a: ["يوم واحد", "3 أيام", "6 أيام", "10 أيام"], correct: 2 },
+            { q: "ربنا خلق الملايكة من إيه؟", a: ["من نور", "من نار", "من طين", "من خشب"], correct: 0 },
+            { q: "الملايكة بتسمع كلام ربنا؟", a: ["أيوه دايماً", "لأ مش بتسمع", "ساعات وساعات", "مش عارفين"], correct: 0 },
+            { q: "ربنا خلق الجن من إيه؟", a: ["من نور", "من نار", "من طين", "من مية"], correct: 1 },
+            { q: "مين اتخلق الأول قبل التاني؟", a: ["الجن", "الإنسان", "العصافير", "الأسماك"], correct: 0 },
+            { q: "الملك اللي بينزل برسالة ربنا للأنبياء اسمه إيه؟", a: ["جبريل", "ميكائيل", "رضوان", "مالك"], correct: 0 },
+            { q: "إحنا نقدر نشوف الملايكة بعنينا؟", a: ["أيوه بنشوفهم", "لأ طبعاً", "ساعات بالليل", "في المدرسة بس"], correct: 1 },
+            { q: "الملايكة بتعمل إيه طول الوقت؟", a: ["بتلعب", "بتنام", "بتسبح ربنا وتسمع كلامه", "بتاكل"], correct: 2 },
+            { q: "هل كل الجن أشرار ووحشين؟", a: ["أيوه كلهم", "لأ فيهم صالح وفيهم شرير", "كلهم حلوين", "مش بيعملوا حاجة"], correct: 1 },
+            { q: "ربنا قال للملايكة إنه هيخلق مين عشان يعمر الأرض؟", a: ["إنسان", "أسد", "عصفورة", "شجرة"], correct: 0 },
+            { q: "هل الملايكة اعترضت على كلام ربنا؟", a: ["أيوه اعترضت", "لأ سألوا عشان يفهموا بس", "زعلوا ومشيوا", "عيطوا"], correct: 1 },
+            { q: "هل في ملايكة بتحفظ الإنسان وتاخد بالها منه؟", a: ["أيوه", "لأ", "مش دايماً", "معرفش"], correct: 0 },
+            { q: "مين اللي كان موجود قبل ما أي حاجة تتخلق؟", a: ["ربنا سبحانه وتعالى", "الشمس", "القمر", "البحر"], correct: 0 },
+            { q: "ربنا قادر يخلق الحاجات دي كلها في وقت قد إيه؟", a: ["في سنة", "في ثانية واحدة", "في شهر", "في أسبوع"], correct: 1 }
+        ];
+
+        // أسئلة مستوى 8 لـ 12 سنة
+        const questions_8_12 = [
+            { q: "من كان موجوداً قبل خلق الأرض والسماء والكون كله؟", a: ["الملائكة", "الجن", "الله سبحانه وتعالى", "الإنسان"], correct: 2 },
+            { q: "في كم يوم خلق الله سبحانه وتعالى الأرض والسماوات؟", a: ["يوم واحد", "ثلاثة أيام", "ستة أيام", "عشرة أيام"], correct: 2 },
+            { q: "مما خلق الله تعالى الملائكة؟", a: ["من نار", "من نور", "من طين", "من ماء"], correct: 1 },
+            { q: "هل تعصي الملائكة أوامر الله تعالى؟", a: ["نعم أحياناً", "لا أبداً لا يعصون الله", "عندما يتعبون فقط", "معظمهم يعصي"], correct: 1 },
+            { q: "من هو الملك الموكل بالنزول بالوحي على الأنبياء؟", a: ["ميكائيل", "إسرافيل", "جبريل", "رضوان"], correct: 2 },
+            { q: "مما خلق الله تعالى الجن؟", a: ["من نور", "من نار", "من طين", "من هواء"], correct: 1 },
+            { q: "من خُلق أولاً، الجن أم الإنسان؟", a: ["الجن", "الإنسان", "خُلقا في نفس الوقت", "لا أحد يعلم"], correct: 0 },
+            { q: "ماذا كان رد فعل الملائكة عندما أخبرهم الله أنه سيخلق الإنسان؟", a: ["اعترضوا بشدة", "فرحوا كثيراً", "سألوا عن الحكمة من خلقه", "لم يقولوا شيئاً"], correct: 2 },
+            { q: "في أي سورة ذُكرت الآية: 'إني جاعل في الأرض خليفة'؟", a: ["سورة الفاتحة", "سورة الكهف", "سورة البقرة", "سورة الإخلاص"], correct: 2 },
+            { q: "ماذا قال الله تعالى للملائكة عندما سألوه عن حكمة خلق الإنسان؟", a: ["لا تسألوا", "إني أعلم ما لا تعلمون", "سأعاقبكم", "الإنسان أفضل منكم"], correct: 1 },
+            { q: "هل الجن كلهم أشرار؟", a: ["نعم كلهم أشرار", "لا فيهم الصالح وفيهم الشرير", "لا كلهم صالحون", "الجن لا يفعلون شيئاً"], correct: 1 },
+            { q: "لماذا لا يمكننا رؤية الملائكة في حياتنا العادية؟", a: ["لأنهم يختبئون", "لأنهم يطيرون بسرعة", "لأنهم من عالم الغيب", "لأنهم يظهرون في الليل فقط"], correct: 2 },
+            { q: "ماذا تفعل الملائكة الموكلة بكتابة الأعمال؟", a: ["تكتب ما نأكله فقط", "تكتب أعمالنا الصالحة والسيئة", "تكتب أسماءنا فقط", "لا تكتب شيئاً"], correct: 1 },
+            { q: "لماذا خلق الله الكون في 6 أيام رغم قدرته على خلقه في ثانية؟", a: ["لأنه صعب", "لحكمة يعلمها سبحانه", "لكي تستريح الملائكة", "لعدم وجود وقت"], correct: 1 },
+            { q: "ما هي وظيفة الملائكة بشكل عام؟", a: ["اللعب والمرح", "النوم والراحة", "طاعة الله وتنفيذ أوامره", "الأكل والشرب"], correct: 2 }
+        ];
+
+        // --- المتغيرات وحالة اللعبة ---
+        let playerName = "";
+        let playerAvatar = "https://api.dicebear.com/7.x/micah/svg?seed=Buster&backgroundColor=b6e3f4";
+        let currentQuestion = 0;
+        let lives = 3;
+        let errorsCount = 0;
+        let currentSessionQuestions = []; 
+
+        // بيانات الحلقات الصوتية المرفوعة على Cloudinary
+        const episodesData = [
+            {
+                id: 1,
+                badge: "الحلقة الأولى",
+                title: "بداية الخلق",
+                url: "https://res.cloudinary.com/jsg1dalb/video/upload/v1797624552/01.wav",
+                hasChallenge: true
+            },
+            {
+                id: 2,
+                badge: "الحلقة الثانية",
+                title: "خلق آدم عليه السلام",
+                url: "https://res.cloudinary.com/jsg1dalb/video/upload/v1797624629/02.mp3",
+                hasChallenge: false
+            },
+            {
+                id: 3,
+                badge: "الحلقة الثالثة",
+                title: "تابع قصة الخلق",
+                url: "https://res.cloudinary.com/jsg1dalb/video/upload/v1797624705/03.mp3",
+                hasChallenge: false
+            }
+        ];
+        let currentEpisodeId = 1;
+        let toastTimeout = null;
+
+        // --- إعدادات نظام أكواد الاشتراك (Supabase) ---
+        const SUPABASE_URL = "https://prmxgsspoiooijuwiwfr.supabase.co";
+        const SUPABASE_KEY = "sb_publishable_Xg0q1tCcewzjoi3GasPl3A_nR-05pIr";
+
+        // إنشاء أو استرجاع معرف فريد للجهاز لربط الاشتراك به
+        function getDeviceId() {
+            let deviceId = localStorage.getItem('abtal_device_id');
+            if (!deviceId) {
+                deviceId = 'DEV-' + Math.random().toString(36).substring(2, 10).toUpperCase() + '-' + Date.now().toString(36).toUpperCase();
+                localStorage.setItem('abtal_device_id', deviceId);
+            }
+            return deviceId;
+        }
+
+        // إظهار رسالة حالة داخل شاشة التفعيل
+        function setActivationMessage(text, type = 'error') {
+            const msgEl = document.getElementById('activationStatusMsg');
+            if (!text) {
+                msgEl.classList.add('hidden');
+                return;
+            }
+            msgEl.innerText = text;
+            msgEl.classList.remove('hidden', 'bg-red-100', 'text-red-700', 'bg-green-100', 'text-green-700', 'bg-blue-100', 'text-blue-700');
+            if (type === 'success') {
+                msgEl.classList.add('bg-green-100', 'text-green-700');
+            } else if (type === 'info') {
+                msgEl.classList.add('bg-blue-100', 'text-blue-700');
+            } else {
+                msgEl.classList.add('bg-red-100', 'text-red-700');
+            }
+        }
+
+        // التحقق من كود الاشتراك عبر دالة Supabase الآمنة
+        async function verifyAccessCode(savedCode = null) {
+            const inputEl = document.getElementById('accessCodeInput');
+            const btn = document.getElementById('activateBtn');
+            const code = (savedCode || inputEl.value || '').trim().toUpperCase();
+
+            if (!code) {
+                setActivationMessage("من فضلك اكتب كود الاشتراك أولاً", 'error');
+                return;
+            }
+
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> <span>جاري التحقق من الكود...</span>';
+            setActivationMessage(savedCode ? "جاري التأكد من صلاحية اشتراكك..." : "", savedCode ? 'info' : 'error');
+
+            try {
+                const response = await fetch(`${SUPABASE_URL}/rest/v1/rpc/verify_access_code`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'apikey': SUPABASE_KEY
+                    },
+                    body: JSON.stringify({
+                        input_code: code,
+                        input_device_id: getDeviceId()
+                    })
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}`);
+                }
+
+                const result = await response.json();
+
+                if (result && result.status === 'valid') {
+                    localStorage.setItem('abtal_access_code', code);
+                    setActivationMessage(result.message || "تم تفعيل الاشتراك بنجاح!", 'success');
+                    if (!savedCode) {
+                        showToast(result.message || "تم تفعيل الاشتراك بنجاح!");
+                    }
+                    setTimeout(() => {
+                        showScreen('screen-login');
+                        setActivationMessage('');
+                    }, savedCode ? 300 : 700);
+                } else {
+                    localStorage.removeItem('abtal_access_code');
+                    setActivationMessage((result && result.message) ? result.message : "كود الاشتراك غير صحيح", 'error');
+                }
+            } catch (err) {
+                setActivationMessage("تعذر الاتصال بالسيرفر، تأكد من الإنترنت أو من تشغيل كود SQL في Supabase", 'error');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '<span>تفعيل الاشتراك</span> <i class="fas fa-unlock-alt"></i>';
+            }
+        }
+
+        // الخروج من كود الاشتراك الحالي لتجربة كود آخر
+        function logoutSubscription() {
+            localStorage.removeItem('abtal_access_code');
+            document.getElementById('accessCodeInput').value = '';
+            setActivationMessage('');
+            showScreen('screen-activation');
+            showToast("يمكنك الآن إدخال كود اشتراك جديد");
+        }
+
+        // التحقق التلقائي عند فتح التطبيق لو كان هناك كود محفوظ مسبقاً
+        window.addEventListener('DOMContentLoaded', () => {
+            const savedCode = localStorage.getItem('abtal_access_code');
+            if (savedCode) {
+                document.getElementById('accessCodeInput').value = savedCode;
+                verifyAccessCode(savedCode);
+            }
+        });
+
+        // --- الدوال الأساسية ---
+
+        // اختيار صورة الشخصية الافتراضية
+        function selectAvatar(imgElement) {
+            document.querySelectorAll('.avatar-option').forEach(el => el.classList.remove('selected'));
+            imgElement.classList.add('selected');
+            playerAvatar = imgElement.src;
+        }
+
+        // رفع صورة شخصية من جهاز الطفل
+        function handleImageUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const preview = document.getElementById('customAvatarPreview');
+                preview.src = e.target.result;
+                preview.classList.remove('hidden');
+                selectAvatar(preview);
+            };
+            reader.readAsDataURL(file);
+        }
+
+        // دالة إظهار إشعار لطيف بدلاً من alert
+        function showToast(message) {
+            const toast = document.getElementById('toastBox');
+            toast.innerText = message;
+            toast.classList.add('show');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3000);
+        }
+
+        function showScreen(id) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+
+            // إظهار شريط التنقل العلوي والسفلي فقط في شاشتي الاستماع والخريطة
+            const topNav = document.getElementById('topNav');
+            const bottomNav = document.getElementById('bottomNav');
+            if (id === 'screen-listen' || id === 'screen-map') {
+                topNav.classList.add('visible');
+                bottomNav.classList.add('visible');
+                document.getElementById('tab-listen').classList.toggle('active', id === 'screen-listen');
+                document.getElementById('tab-map').classList.toggle('active', id === 'screen-map');
+                document.getElementById('desktop-tab-listen').classList.toggle('active', id === 'screen-listen');
+                document.getElementById('desktop-tab-map').classList.toggle('active', id === 'screen-map');
+            } else {
+                topNav.classList.remove('visible');
+                bottomNav.classList.remove('visible');
+            }
+
+            // إيقاف صوت الحلقة مؤقتاً عند الدخول للعبة أو الخروج
+            if (id !== 'screen-listen') {
+                const audio = document.getElementById('episodeAudio');
+                if (audio && !audio.paused) {
+                    audio.pause();
+                    updatePlayUI(false);
+                }
+            }
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // التنقل بين تابات الاستماع والتحديات
+        function switchTab(tabName) {
+            if (tabName === 'listen') {
+                showScreen('screen-listen');
+            } else if (tabName === 'map') {
+                showScreen('screen-map');
+            }
+        }
+
+        // متغير لحفظ بنك الأسئلة المناسب لعمر الطفل
+        let selectedQuestionBank = questions_4_7;
+
+        // بدء التطبيق بعد تسجيل الاسم والعمر
+        function startGame() {
+            const nameInput = document.getElementById('playerNameInput').value.trim();
+            const ageInput = parseInt(document.getElementById('playerAgeInput').value, 10);
+
+            if (!nameInput) {
+                showToast("من فضلك اكتب اسمك يا بطل أولاً!");
+                return;
+            }
+            if (isNaN(ageInput) || ageInput < 4 || ageInput > 15) {
+                showToast("من فضلك اكتب عمرك (من 4 إلى 15 سنة)");
+                return;
+            }
+
+            playerName = nameInput;
+            // تحديث الاسم والصورة في كل الشاشات
+            document.getElementById('gamePlayerName').innerText = playerName;
+            document.getElementById('gameAvatar').src = playerAvatar;
+            document.getElementById('navPlayerName').innerText = playerName;
+            document.getElementById('navAvatar').src = playerAvatar;
+
+            // تحديد بنك الأسئلة بناءً على العمر
+            selectedQuestionBank = ageInput <= 7 ? questions_4_7 : questions_8_12;
+
+            // تجهيز قائمة الحلقات وخريطة التحديات
+            renderEpisodesList();
+            selectEpisode(1, false);
+            renderMap();
+
+            // الدخول على شاشة الاستماع للحلقات
+            showScreen('screen-listen');
+        }
+
+        // --- دوال مشغل الصوت وقائمة الحلقات ---
+
+        function formatTime(seconds) {
+            if (isNaN(seconds) || !isFinite(seconds)) return "00:00";
+            const mins = Math.floor(seconds / 60);
+            const secs = Math.floor(seconds % 60);
+            return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+        }
+
+        function renderEpisodesList() {
+            const container = document.getElementById('episodesList');
+            container.innerHTML = '';
+
+            for (let i = 1; i <= 30; i++) {
+                const epData = episodesData.find(ep => ep.id === i);
+                const isUnlocked = Boolean(epData);
+                const isActive = i === currentEpisodeId;
+
+                const card = document.createElement('div');
+                card.className = `flex items-center justify-between p-3.5 rounded-2xl border-2 transition cursor-pointer ${
+                    isActive
+                        ? 'bg-blue-50 border-blue-500 shadow-sm'
+                        : isUnlocked
+                            ? 'bg-white border-gray-100 hover:border-blue-300'
+                            : 'bg-gray-50 border-gray-100 opacity-65'
+                }`;
+
+                card.innerHTML = `
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl flex items-center justify-center font-black text-sm ${
+                            isActive
+                                ? 'bg-blue-600 text-white'
+                                : isUnlocked
+                                    ? 'bg-blue-100 text-blue-700'
+                                    : 'bg-gray-200 text-gray-500'
+                        }">
+                            ${isUnlocked ? i : '<i class="fas fa-lock"></i>'}
+                        </div>
+                        <div>
+                            <div class="font-bold text-gray-800 text-sm">${epData ? epData.badge : 'الحلقة ' + i}</div>
+                            <div class="text-xs text-gray-500 font-bold">${epData ? epData.title : 'قريباً...'}</div>
+                        </div>
+                    </div>
+                    <div class="${isActive ? 'text-blue-600' : isUnlocked ? 'text-green-500' : 'text-gray-400'}">
+                        <i class="fas ${isActive ? 'fa-volume-up' : isUnlocked ? 'fa-play-circle text-xl' : 'fa-lock'}"></i>
+                    </div>
+                `;
+
+                card.onclick = () => {
+                    if (isUnlocked) {
+                        selectEpisode(i, true);
+                    } else {
+                        showToast(`الحلقة ${i} ستتوفر قريباً يا بطل!`);
+                    }
+                };
+
+                container.appendChild(card);
+            }
+        }
+
+        function selectEpisode(id, autoPlay = true) {
+            const ep = episodesData.find(item => item.id === id);
+            if (!ep) return;
+
+            currentEpisodeId = id;
+            const audio = document.getElementById('episodeAudio');
+            audio.src = ep.url;
+            audio.load();
+
+            document.getElementById('playerEpisodeBadge').innerText = ep.badge;
+            document.getElementById('playerEpisodeTitle').innerText = ep.title;
+            document.getElementById('audioFileName').innerText = "استمع جيداً للحلقة قبل بدء التحدي";
+            document.getElementById('audioProgress').value = 0;
+            document.getElementById('currentTimeLabel').innerText = "00:00";
+            document.getElementById('durationLabel').innerText = "00:00";
+
+            updatePlayUI(false);
+            renderEpisodesList();
+
+            if (autoPlay) {
+                audio.play()
+                    .then(() => updatePlayUI(true))
+                    .catch(() => {
+                        updatePlayUI(false);
+                        showToast("اضغط على زر التشغيل للاستماع للحلقة");
+                    });
+            }
+        }
+
+        function togglePlay() {
+            const audio = document.getElementById('episodeAudio');
+            if (!audio.src) {
+                showToast("اختر حلقة أولاً للاستماع");
+                return;
+            }
+            if (audio.paused) {
+                audio.play()
+                    .then(() => updatePlayUI(true))
+                    .catch(() => showToast("تعذر تشغيل الصوت، تأكد من اتصالك بالإنترنت"));
+            } else {
+                audio.pause();
+                updatePlayUI(false);
+            }
+        }
+
+        function seekAudio(seconds) {
+            const audio = document.getElementById('episodeAudio');
+            if (!audio || isNaN(audio.duration)) return;
+            const target = Math.max(0, Math.min(audio.duration, audio.currentTime + seconds));
+            audio.currentTime = target;
+        }
+
+        function updatePlayUI(isPlaying) {
+            const icon = document.getElementById('playPauseIcon');
+            const wave = document.getElementById('soundWave');
+            if (isPlaying) {
+                icon.className = 'fas fa-pause';
+                wave.classList.add('playing');
+            } else {
+                icon.className = 'fas fa-play';
+                wave.classList.remove('playing');
+            }
+        }
+
+        function loadLocalAudio(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const audio = document.getElementById('episodeAudio');
+            const objectUrl = URL.createObjectURL(file);
+            audio.src = objectUrl;
+            audio.load();
+
+            document.getElementById('audioFileName').innerText = `ملف تجريبي: ${file.name}`;
+            audio.play()
+                .then(() => {
+                    updatePlayUI(true);
+                    showToast("تم تشغيل الملف الصوتي من جهازك بنجاح!");
+                })
+                .catch(() => {
+                    updatePlayUI(false);
+                    showToast("تم تحميل الملف، اضغط على زر التشغيل");
+                });
+        }
+
+        function startCurrentEpisodeChallenge() {
+            const ep = episodesData.find(item => item.id === currentEpisodeId);
+            if (ep && ep.hasChallenge) {
+                startLevel(ep.id);
+            } else {
+                showToast("تحدي هذه الحلقة قيد التجهيز! يمكنك لعب تحدي الحلقة الأولى الآن.");
+                showScreen('screen-map');
+            }
+        }
+
+        // ربط أحداث مشغل الصوت
+        (function initAudioEvents() {
+            const audio = document.getElementById('episodeAudio');
+            const progress = document.getElementById('audioProgress');
+            const currentLabel = document.getElementById('currentTimeLabel');
+            const durationLabel = document.getElementById('durationLabel');
+
+            audio.addEventListener('loadedmetadata', () => {
+                durationLabel.innerText = formatTime(audio.duration);
+            });
+
+            audio.addEventListener('timeupdate', () => {
+                if (!isNaN(audio.duration) && audio.duration > 0) {
+                    progress.value = (audio.currentTime / audio.duration) * 100;
+                    currentLabel.innerText = formatTime(audio.currentTime);
+                }
+            });
+
+            audio.addEventListener('ended', () => {
+                updatePlayUI(false);
+                showToast("أحسنت! أنهيت سماع الحلقة، هيا للتحدي!");
+            });
+
+            progress.addEventListener('input', () => {
+                if (!isNaN(audio.duration) && audio.duration > 0) {
+                    audio.currentTime = (progress.value / 100) * audio.duration;
+                }
+            });
+        })();
+
+        // --- دوال خريطة التحديات واللعبة ---
+
+        function renderMap() {
+            const mapPath = document.getElementById('map-path');
+            mapPath.innerHTML = '';
+
+            for (let i = 1; i <= 30; i++) {
+                const node = document.createElement('div');
+                const isUnlocked = i === 1;
+                node.className = `level-node ${isUnlocked ? 'unlocked' : 'locked'}`;
+
+                if (isUnlocked) {
+                    node.innerHTML = `
+                        <img src="${playerAvatar}" class="avatar-on-map" alt="شخصيتك">
+                        <span class="text-2xl text-white drop-shadow">${i}</span>
+                        <span class="level-title">الحلقة 1: بداية الخلق</span>
+                    `;
+                    node.onclick = () => startLevel(1);
+                } else {
+                    node.innerHTML = `
+                        <i class="fas fa-lock text-white text-xl mb-1"></i>
+                        <span class="text-xs text-white font-bold">${i}</span>
+                        <span class="level-title">الحلقة ${i}</span>
+                    `;
+                    node.onclick = () => showToast(`تحدي الحلقة ${i} سيفتح قريباً!`);
+                }
+
+                mapPath.appendChild(node);
+            }
+        }
+
+        function startLevel(levelId) {
+            currentQuestion = 0;
+            lives = 3;
+            errorsCount = 0;
+
+            // خلط الأسئلة واختيار 10 أسئلة للجولة
+            const shuffled = [...selectedQuestionBank].sort(() => Math.random() - 0.5);
+            currentSessionQuestions = shuffled.slice(0, 10);
+
+            // إعادة تعيين أجزاء السفينة
+            for (let i = 0; i < 10; i++) {
+                const part = document.getElementById(`ship-part-${i}`);
+                if (part) part.classList.remove('visible');
+            }
+
+            document.getElementById('livesCount').innerText = lives;
+            document.getElementById('woodCount').innerText = `0 / ${currentSessionQuestions.length}`;
+
+            showScreen('screen-game');
+            loadQuestion();
+        }
+
+        function loadQuestion() {
+            const qObj = currentSessionQuestions[currentQuestion];
+            if (!qObj) {
+                showWinScreen();
+                return;
+            }
+
+            document.getElementById('questionText').innerText = qObj.q;
+            const container = document.getElementById('answersContainer');
+            container.innerHTML = '';
+
+            qObj.a.forEach((answerText, index) => {
+                const btn = document.createElement('button');
+                btn.className = 'btn-answer';
+                btn.innerText = answerText;
+                btn.onclick = () => checkAnswer(index, btn);
+                container.appendChild(btn);
+            });
+        }
+
+        function readQuestion() {
+            try {
+                if ('speechSynthesis' in window) {
+                    window.speechSynthesis.cancel();
+                    const text = document.getElementById('questionText').innerText;
+                    const utterance = new SpeechSynthesisUtterance(text);
+                    utterance.lang = 'ar-SA';
+                    utterance.rate = 0.9;
+                    window.speechSynthesis.speak(utterance);
+                } else {
+                    showToast("المتصفح لا يدعم القراءة الصوتية");
+                }
+            } catch (e) {
+                showToast("تعذرت القراءة الصوتية على هذا الجهاز");
+            }
+        }
+
+        function checkAnswer(selectedIndex, clickedBtn) {
+            const qObj = currentSessionQuestions[currentQuestion];
+            const allButtons = document.querySelectorAll('#answersContainer button');
+
+            // تعطيل الأزرار مؤقتاً لمنع الضغط المتكرر
+            allButtons.forEach(b => b.disabled = true);
+
+            // إيقاف الصوت الآلي بأمان
+            try {
+                if ('speechSynthesis' in window) {
+                    window.speechSynthesis.cancel();
+                }
+            } catch (e) {}
+
+            if (selectedIndex === qObj.correct) {
+                // إجابة صحيحة
+                clickedBtn.style.background = '#4CAF50';
+                clickedBtn.style.color = '#fff';
+                clickedBtn.style.borderColor = '#2E7D32';
+
+                // إظهار الجزء الجديد من السفينة
+                const shipPart = document.getElementById(`ship-part-${currentQuestion}`);
+                if (shipPart) shipPart.classList.add('visible');
+
+                currentQuestion++;
+                document.getElementById('woodCount').innerText = `${currentQuestion} / ${currentSessionQuestions.length}`;
+
+                // احتفال بسيط بالورق الملون بأمان
+                try {
+                    if (typeof confetti === 'function') {
+                        confetti({ particleCount: 40, spread: 60, origin: { y: 0.7 } });
+                    }
+                } catch (e) {}
+
+                setTimeout(() => {
+                    if (currentQuestion >= currentSessionQuestions.length) {
+                        showWinScreen();
+                    } else {
+                        loadQuestion();
+                    }
+                }, 850);
+            } else {
+                // إجابة خاطئة
+                clickedBtn.style.background = '#EF5350';
+                clickedBtn.style.color = '#fff';
+                clickedBtn.style.borderColor = '#C62828';
+
+                lives--;
+                errorsCount++;
+                document.getElementById('livesCount').innerText = lives;
+
+                const shipContainer = document.getElementById('ship-container');
+                shipContainer.classList.add('shake-error');
+                setTimeout(() => shipContainer.classList.remove('shake-error'), 500);
+
+                setTimeout(() => {
+                    if (lives <= 0) {
+                        showScreen('screen-lose');
+                    } else {
+                        // إعادة تفعيل باقي الأزرار للمحاولة مجدداً في نفس السؤال
+                        allButtons.forEach(b => {
+                            if (b !== clickedBtn) b.disabled = false;
+                        });
+                    }
+                }, 700);
+            }
+        }
+
+        function showWinScreen() {
+            document.getElementById('certAvatar').src = playerAvatar;
+            document.getElementById('certName').innerText = playerName;
+            document.getElementById('certErrors').innerText = errorsCount;
+            showScreen('screen-win');
+
+            try {
+                if (typeof confetti === 'function') {
+                    confetti({ particleCount: 120, spread: 90, origin: { y: 0.6 } });
+                }
+            } catch (e) {}
+        }
+
+        function resetGame() {
+            showScreen('screen-map');
+        }
+
+        function shareResult() {
+            const certElement = document.getElementById('certificate');
+            if (typeof html2canvas !== 'function') {
+                showToast("مكتبة حفظ الصور غير متوفرة حالياً");
+                return;
+            }
+            showToast("جاري تجهيز صورة الشهادة...");
+            html2canvas(certElement, { useCORS: true, scale: 2 })
+                .then(canvas => {
+                    const link = document.createElement('a');
+                    link.download = `شهادة-${playerName || 'البطل'}.png`;
+                    link.href = canvas.toDataURL('image/png');
+                    link.click();
+                    showToast("تم حفظ الشهادة بنجاح!");
+                })
+                .catch(() => {
+                    showToast("تعذر حفظ الصورة، يمكنك أخذ لقطة شاشة (Screenshot)");
+                });
+        }
+    </script>
+</body>
+</html>
