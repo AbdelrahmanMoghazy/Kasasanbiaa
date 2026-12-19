@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>أبطال القصص - تحدي السفينة</title>
+    <title>أبطال القصص - التطبيق التفاعلي</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
     <!-- مكتبة html2canvas لتحويل النتيجة لصورة قابلة للمشاركة -->
@@ -248,6 +248,10 @@
             transform: translateY(6px);
             box-shadow: 0 0 0 #2E7D32;
         }
+        .btn-game:disabled {
+            opacity: 0.7;
+            cursor: not-allowed;
+        }
         
         .btn-answer {
             background: white;
@@ -404,7 +408,7 @@
         <div class="w-full max-w-md md:max-w-5xl lg:max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-4">
             <!-- بيانات البطل -->
             <div class="flex items-center gap-3">
-                <img id="navAvatar" src="" class="w-11 h-11 rounded-full border-2 border-blue-400 object-cover shadow-sm bg-white">
+                <img id="navAvatar" src="" class="w-11 h-11 rounded-full border-2 border-blue-400 object-cover shadow-sm bg-white" alt="شخصية البطل">
                 <div>
                     <p class="text-xs text-gray-500 font-bold">أهلاً يا بطل</p>
                     <h3 id="navPlayerName" class="font-black text-blue-800 text-base leading-tight"></h3>
@@ -455,7 +459,7 @@
 
             <p class="text-xs text-gray-500 font-bold mt-4">
                 <i class="fas fa-shield-alt text-blue-500 ml-1"></i>
-                الاشتراك محمي ويعمل على الأجهزة المصرح بها فقط
+                الحلقات محمية ومشفرة ولا تُفتح إلا بكود اشتراك فعّال
             </p>
         </div>
     </div>
@@ -480,7 +484,6 @@
                     
                     <p class="text-gray-700 font-bold mb-3">اختر شخصيتك أو ارفع صورتك:</p>
                     <div class="flex justify-center gap-4 mb-6">
-                        <!-- استخدام صور 3D Style مبهجة -->
                         <img src="https://api.dicebear.com/7.x/micah/svg?seed=Buster&backgroundColor=b6e3f4" class="avatar-option selected" onclick="selectAvatar(this)" alt="ولد">
                         <img src="https://api.dicebear.com/7.x/micah/svg?seed=Lilly&backgroundColor=ffdfbf" class="avatar-option" onclick="selectAvatar(this)" alt="بنت">
                         
@@ -489,7 +492,7 @@
                             <label for="imageUpload" class="avatar-option flex items-center justify-center bg-gray-200 text-gray-500 text-2xl hover:bg-gray-300">
                                 <i class="fas fa-camera"></i>
                             </label>
-                            <img id="customAvatarPreview" src="" class="avatar-option hidden absolute top-0 right-0" onclick="selectAvatar(this)">
+                            <img id="customAvatarPreview" src="" class="avatar-option hidden absolute top-0 right-0" onclick="selectAvatar(this)" alt="صورتك">
                         </div>
                     </div>
 
@@ -522,7 +525,7 @@
                     <div class="w-20 h-20 mx-auto mb-3 rounded-2xl bg-white bg-opacity-20 flex items-center justify-center text-4xl shadow-inner border border-white border-opacity-30">
                         <i class="fas fa-headphones-alt text-yellow-300"></i>
                     </div>
-                    <h2 id="playerEpisodeTitle" class="text-2xl font-black mb-1">بداية الخلق</h2>
+                    <h2 id="playerEpisodeTitle" class="text-2xl font-black mb-1">اختر حلقة للاستماع</h2>
                     <p id="audioFileName" class="text-blue-100 text-sm font-bold">استمع جيداً للحلقة قبل بدء التحدي</p>
                 </div>
 
@@ -540,27 +543,22 @@
 
                 <!-- أزرار التحكم بالصوت -->
                 <div class="flex items-center justify-center gap-6 mb-5" dir="ltr">
-                    <button onclick="seekAudio(-10)" class="w-12 h-12 rounded-full bg-white bg-opacity-20 hover:bg-opacity-30 flex items-center justify-center text-lg transition active:scale-95" title="رجوع 10 ثواني">
+                    <button onclick="seekAudio(-10)" class="w-12 h-12 rounded-full bg-white bg-opacity-20 hover:bg-opacity-30 flex items-center justify-center text-lg transition active:scale-95 cursor-pointer" title="رجوع 10 ثواني">
                         <i class="fas fa-undo-alt"></i>
                     </button>
                     
-                    <button id="playPauseBtn" onclick="togglePlay()" class="w-16 h-16 rounded-full bg-yellow-400 hover:bg-yellow-300 text-blue-900 flex items-center justify-center text-2xl shadow-lg transition active:scale-95">
+                    <button id="playPauseBtn" onclick="togglePlay()" class="w-16 h-16 rounded-full bg-yellow-400 hover:bg-yellow-300 text-blue-900 flex items-center justify-center text-2xl shadow-lg transition active:scale-95 cursor-pointer">
                         <i id="playPauseIcon" class="fas fa-play"></i>
                     </button>
                     
-                    <button onclick="seekAudio(10)" class="w-12 h-12 rounded-full bg-white bg-opacity-20 hover:bg-opacity-30 flex items-center justify-center text-lg transition active:scale-95" title="تقديم 10 ثواني">
+                    <button onclick="seekAudio(10)" class="w-12 h-12 rounded-full bg-white bg-opacity-20 hover:bg-opacity-30 flex items-center justify-center text-lg transition active:scale-95 cursor-pointer" title="تقديم 10 ثواني">
                         <i class="fas fa-redo-alt"></i>
                     </button>
                 </div>
 
-                <!-- زر تجربة ملف صوتي من الجهاز وزر بدء التحدي -->
+                <!-- زر بدء التحدي -->
                 <div class="border-t border-white border-opacity-20 pt-4 flex flex-col gap-2">
-                    <input type="file" id="localAudioInput" accept="audio/*" class="hidden" onchange="loadLocalAudio(event)">
-                    <label for="localAudioInput" class="w-full py-2.5 px-4 rounded-xl bg-white bg-opacity-15 hover:bg-opacity-25 text-center text-sm font-bold cursor-pointer transition flex items-center justify-center gap-2">
-                        <i class="fas fa-upload text-yellow-300"></i>
-                        <span>تجربة ملف صوتي (MP3) من جهازك</span>
-                    </label>
-                    <button onclick="startCurrentEpisodeChallenge()" class="w-full py-3 px-4 rounded-xl bg-green-500 hover:bg-green-400 text-white font-black text-base shadow-md transition active:scale-95 flex items-center justify-center gap-2 mt-1">
+                    <button onclick="startCurrentEpisodeChallenge()" class="w-full py-3 px-4 rounded-xl bg-green-500 hover:bg-green-400 text-white font-black text-base shadow-md transition active:scale-95 flex items-center justify-center gap-2 cursor-pointer">
                         <i class="fas fa-gamepad"></i>
                         <span>سمعت الحلقة؟ ابدأ التحدي الآن!</span>
                     </button>
@@ -574,10 +572,10 @@
                         <i class="fas fa-list-ul text-blue-600"></i>
                         قائمة الحلقات
                     </h3>
-                    <span class="text-xs font-bold bg-blue-100 text-blue-700 px-3 py-1 rounded-full">30 حلقة</span>
+                    <span id="episodesCountBadge" class="text-xs font-bold bg-blue-100 text-blue-700 px-3 py-1 rounded-full">جاري التحميل...</span>
                 </div>
                 <div id="episodesList" class="grid grid-cols-1 lg:grid-cols-2 gap-3 max-h-72 md:max-h-[68vh] overflow-y-auto pl-1">
-                    <!-- يتم توليد الحلقات هنا -->
+                    <!-- يتم توليد الحلقات هنا ديناميكياً من Supabase -->
                 </div>
             </div>
 
@@ -588,7 +586,7 @@
     <div id="screen-map" class="screen justify-start pt-24 pb-28 md:pb-12" style="background: linear-gradient(135deg, #81D4FA 0%, #B39DDB 100%);">
         <div class="w-full max-w-md md:max-w-5xl lg:max-w-6xl mx-auto flex flex-col gap-5">
             <div class="text-center">
-                <h2 class="text-2xl md:text-3xl font-black text-white drop-shadow-md">خريطة التحديات (30 حلقة)</h2>
+                <h2 class="text-2xl md:text-3xl font-black text-white drop-shadow-md">خريطة التحديات</h2>
                 <p class="text-white text-opacity-90 font-bold text-sm md:text-base mt-1">اختر الحلقة المفتوحة وابدأ المغامرة</p>
             </div>
             <div id="map-path" class="map-container rounded-3xl shadow-inner bg-white bg-opacity-25 backdrop-blur-sm">
@@ -607,7 +605,7 @@
                     <button onclick="showScreen('screen-map')" class="bg-blue-50 hover:bg-blue-100 text-blue-700 w-10 h-10 rounded-xl flex items-center justify-center transition cursor-pointer" title="العودة للخريطة">
                         <i class="fas fa-arrow-right"></i>
                     </button>
-                    <img id="gameAvatar" src="" class="w-12 h-12 rounded-full border-2 border-white shadow object-cover">
+                    <img id="gameAvatar" src="" class="w-12 h-12 rounded-full border-2 border-white shadow object-cover" alt="شخصية اللاعب">
                     <span id="gamePlayerName" class="font-bold text-lg text-blue-800"></span>
                 </div>
                 <div class="flex items-center gap-4">
@@ -720,7 +718,7 @@
                 <h2 class="text-3xl font-black text-white mb-2 shadow-sm drop-shadow-md">بطل الحلقة الأولى!</h2>
                 <p class="text-lg text-white mb-6 font-bold drop-shadow">لقد نجحت في بناء السفينة كاملة</p>
                 
-                <img id="certAvatar" src="" class="w-28 h-28 rounded-full border-4 border-white shadow-lg mx-auto mb-4 object-cover">
+                <img id="certAvatar" src="" class="w-28 h-28 rounded-full border-4 border-white shadow-lg mx-auto mb-4 object-cover" alt="شخصية البطل">
                 <h3 id="certName" class="text-2xl font-bold text-white mb-4 bg-black bg-opacity-30 inline-block px-6 py-2 rounded-full"></h3>
                 
                 <div class="flex justify-center gap-4 text-white font-bold bg-white bg-opacity-20 rounded-xl p-3">
@@ -743,7 +741,7 @@
             <button onclick="shareResult()" class="btn-game bg-green-500 hover:bg-green-600 mb-4" style="box-shadow: 0 6px 0 #1B5E20;">
                 حفظ الصورة ومشاركتها <i class="fas fa-share-alt mr-2"></i>
             </button>
-            <button onclick="resetGame()" class="text-white bg-blue-500 p-3 rounded-xl font-bold w-full">
+            <button onclick="resetGame()" class="text-white bg-blue-500 p-3 rounded-xl font-bold w-full cursor-pointer">
                 العودة للبداية
             </button>
 
@@ -763,7 +761,7 @@
     </nav>
 
     <script>
-        // --- البيانات والأسئلة (تعدل من هنا) ---
+        // --- بنك الأسئلة ---
         
         // أسئلة مستوى 4 لـ 7 سنوات
         const questions_4_7 = [
@@ -809,36 +807,15 @@
         let currentQuestion = 0;
         let lives = 3;
         let errorsCount = 0;
-        let currentSessionQuestions = []; 
+        let currentSessionQuestions = [];
+        let selectedQuestionBank = questions_4_7;
 
-        // بيانات الحلقات الصوتية المرفوعة على Cloudinary
-        const episodesData = [
-            {
-                id: 1,
-                badge: "الحلقة الأولى",
-                title: "بداية الخلق",
-                url: "https://res.cloudinary.com/jsg1dalb/video/upload/v1797624552/01.wav",
-                hasChallenge: true
-            },
-            {
-                id: 2,
-                badge: "الحلقة الثانية",
-                title: "خلق آدم عليه السلام",
-                url: "https://res.cloudinary.com/jsg1dalb/video/upload/v1797624629/02.mp3",
-                hasChallenge: false
-            },
-            {
-                id: 3,
-                badge: "الحلقة الثالثة",
-                title: "تابع قصة الخلق",
-                url: "https://res.cloudinary.com/jsg1dalb/video/upload/v1797624705/03.mp3",
-                hasChallenge: false
-            }
-        ];
-        let currentEpisodeId = 1;
+        // قائمة الحلقات (فارغة تماماً في الكود، وتُسحب محمية من Supabase بعد التحقق من الاشتراك فقط)
+        let episodesData = [];
+        let currentEpisodeId = null;
         let toastTimeout = null;
 
-        // --- إعدادات نظام أكواد الاشتراك (Supabase) ---
+        // --- إعدادات نظام أكواد الاشتراك والحلقات المحمية (Supabase) ---
         const SUPABASE_URL = "https://prmxgsspoiooijuwiwfr.supabase.co";
         const SUPABASE_KEY = "sb_publishable_Xg0q1tCcewzjoi3GasPl3A_nR-05pIr";
 
@@ -870,7 +847,7 @@
             }
         }
 
-        // التحقق من كود الاشتراك عبر دالة Supabase الآمنة
+        // التحقق من كود الاشتراك وسحب الحلقات المحمية من Supabase
         async function verifyAccessCode(savedCode = null) {
             const inputEl = document.getElementById('accessCodeInput');
             const btn = document.getElementById('activateBtn');
@@ -882,7 +859,7 @@
             }
 
             btn.disabled = true;
-            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> <span>جاري التحقق من الكود...</span>';
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> <span>جاري التحقق وجلب الحلقات...</span>';
             setActivationMessage(savedCode ? "جاري التأكد من صلاحية اشتراكك..." : "", savedCode ? 'info' : 'error');
 
             try {
@@ -905,7 +882,10 @@
                 const result = await response.json();
 
                 if (result && result.status === 'valid') {
+                    // حفظ الحلقات المحمية القادمة من السيرفر في الذاكرة فقط
+                    episodesData = Array.isArray(result.episodes) ? result.episodes : [];
                     localStorage.setItem('abtal_access_code', code);
+
                     setActivationMessage(result.message || "تم تفعيل الاشتراك بنجاح!", 'success');
                     if (!savedCode) {
                         showToast(result.message || "تم تفعيل الاشتراك بنجاح!");
@@ -915,19 +895,22 @@
                         setActivationMessage('');
                     }, savedCode ? 300 : 700);
                 } else {
+                    episodesData = [];
                     localStorage.removeItem('abtal_access_code');
                     setActivationMessage((result && result.message) ? result.message : "كود الاشتراك غير صحيح", 'error');
                 }
             } catch (err) {
-                setActivationMessage("تعذر الاتصال بالسيرفر، تأكد من الإنترنت أو من تشغيل كود SQL في Supabase", 'error');
+                setActivationMessage("تعذر الاتصال بالسيرفر، تأكد من الإنترنت أو من تشغيل كود SQL الجديد في Supabase", 'error');
             } finally {
                 btn.disabled = false;
                 btn.innerHTML = '<span>تفعيل الاشتراك</span> <i class="fas fa-unlock-alt"></i>';
             }
         }
 
-        // الخروج من كود الاشتراك الحالي لتجربة كود آخر
+        // الخروج من كود الاشتراك الحالي
         function logoutSubscription() {
+            episodesData = [];
+            currentEpisodeId = null;
             localStorage.removeItem('abtal_access_code');
             document.getElementById('accessCodeInput').value = '';
             setActivationMessage('');
@@ -946,14 +929,12 @@
 
         // --- الدوال الأساسية ---
 
-        // اختيار صورة الشخصية الافتراضية
         function selectAvatar(imgElement) {
             document.querySelectorAll('.avatar-option').forEach(el => el.classList.remove('selected'));
             imgElement.classList.add('selected');
             playerAvatar = imgElement.src;
         }
 
-        // رفع صورة شخصية من جهاز الطفل
         function handleImageUpload(event) {
             const file = event.target.files[0];
             if (!file) return;
@@ -967,7 +948,6 @@
             reader.readAsDataURL(file);
         }
 
-        // دالة إظهار إشعار لطيف بدلاً من alert
         function showToast(message) {
             const toast = document.getElementById('toastBox');
             toast.innerText = message;
@@ -982,7 +962,6 @@
             document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
             document.getElementById(id).classList.add('active');
 
-            // إظهار شريط التنقل العلوي والسفلي فقط في شاشتي الاستماع والخريطة
             const topNav = document.getElementById('topNav');
             const bottomNav = document.getElementById('bottomNav');
             if (id === 'screen-listen' || id === 'screen-map') {
@@ -997,7 +976,6 @@
                 bottomNav.classList.remove('visible');
             }
 
-            // إيقاف صوت الحلقة مؤقتاً عند الدخول للعبة أو الخروج
             if (id !== 'screen-listen') {
                 const audio = document.getElementById('episodeAudio');
                 if (audio && !audio.paused) {
@@ -1008,7 +986,6 @@
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
-        // التنقل بين تابات الاستماع والتحديات
         function switchTab(tabName) {
             if (tabName === 'listen') {
                 showScreen('screen-listen');
@@ -1017,10 +994,6 @@
             }
         }
 
-        // متغير لحفظ بنك الأسئلة المناسب لعمر الطفل
-        let selectedQuestionBank = questions_4_7;
-
-        // بدء التطبيق بعد تسجيل الاسم والعمر
         function startGame() {
             const nameInput = document.getElementById('playerNameInput').value.trim();
             const ageInput = parseInt(document.getElementById('playerAgeInput').value, 10);
@@ -1035,21 +1008,21 @@
             }
 
             playerName = nameInput;
-            // تحديث الاسم والصورة في كل الشاشات
             document.getElementById('gamePlayerName').innerText = playerName;
             document.getElementById('gameAvatar').src = playerAvatar;
             document.getElementById('navPlayerName').innerText = playerName;
             document.getElementById('navAvatar').src = playerAvatar;
 
-            // تحديد بنك الأسئلة بناءً على العمر
             selectedQuestionBank = ageInput <= 7 ? questions_4_7 : questions_8_12;
 
-            // تجهيز قائمة الحلقات وخريطة التحديات
             renderEpisodesList();
-            selectEpisode(1, false);
+            if (episodesData.length > 0) {
+                selectEpisode(episodesData[0].id, false);
+            } else {
+                showToast("تأكد من تشغيل كود SQL الخاص بجدول الحلقات في Supabase");
+            }
             renderMap();
 
-            // الدخول على شاشة الاستماع للحلقات
             showScreen('screen-listen');
         }
 
@@ -1064,9 +1037,14 @@
 
         function renderEpisodesList() {
             const container = document.getElementById('episodesList');
+            const badge = document.getElementById('episodesCountBadge');
             container.innerHTML = '';
 
-            for (let i = 1; i <= 30; i++) {
+            const maxEpId = episodesData.reduce((max, ep) => Math.max(max, ep.id), 0);
+            const totalSlots = Math.max(30, maxEpId);
+            badge.innerText = `${episodesData.length} حلقات متاحة`;
+
+            for (let i = 1; i <= totalSlots; i++) {
                 const epData = episodesData.find(ep => ep.id === i);
                 const isUnlocked = Boolean(epData);
                 const isActive = i === currentEpisodeId;
@@ -1177,27 +1155,6 @@
             }
         }
 
-        function loadLocalAudio(event) {
-            const file = event.target.files[0];
-            if (!file) return;
-
-            const audio = document.getElementById('episodeAudio');
-            const objectUrl = URL.createObjectURL(file);
-            audio.src = objectUrl;
-            audio.load();
-
-            document.getElementById('audioFileName').innerText = `ملف تجريبي: ${file.name}`;
-            audio.play()
-                .then(() => {
-                    updatePlayUI(true);
-                    showToast("تم تشغيل الملف الصوتي من جهازك بنجاح!");
-                })
-                .catch(() => {
-                    updatePlayUI(false);
-                    showToast("تم تحميل الملف، اضغط على زر التشغيل");
-                });
-        }
-
         function startCurrentEpisodeChallenge() {
             const ep = episodesData.find(item => item.id === currentEpisodeId);
             if (ep && ep.hasChallenge) {
@@ -1274,11 +1231,9 @@
             lives = 3;
             errorsCount = 0;
 
-            // خلط الأسئلة واختيار 10 أسئلة للجولة
             const shuffled = [...selectedQuestionBank].sort(() => Math.random() - 0.5);
             currentSessionQuestions = shuffled.slice(0, 10);
 
-            // إعادة تعيين أجزاء السفينة
             for (let i = 0; i < 10; i++) {
                 const part = document.getElementById(`ship-part-${i}`);
                 if (part) part.classList.remove('visible');
@@ -1332,10 +1287,8 @@
             const qObj = currentSessionQuestions[currentQuestion];
             const allButtons = document.querySelectorAll('#answersContainer button');
 
-            // تعطيل الأزرار مؤقتاً لمنع الضغط المتكرر
             allButtons.forEach(b => b.disabled = true);
 
-            // إيقاف الصوت الآلي بأمان
             try {
                 if ('speechSynthesis' in window) {
                     window.speechSynthesis.cancel();
@@ -1343,19 +1296,16 @@
             } catch (e) {}
 
             if (selectedIndex === qObj.correct) {
-                // إجابة صحيحة
                 clickedBtn.style.background = '#4CAF50';
                 clickedBtn.style.color = '#fff';
                 clickedBtn.style.borderColor = '#2E7D32';
 
-                // إظهار الجزء الجديد من السفينة
                 const shipPart = document.getElementById(`ship-part-${currentQuestion}`);
                 if (shipPart) shipPart.classList.add('visible');
 
                 currentQuestion++;
                 document.getElementById('woodCount').innerText = `${currentQuestion} / ${currentSessionQuestions.length}`;
 
-                // احتفال بسيط بالورق الملون بأمان
                 try {
                     if (typeof confetti === 'function') {
                         confetti({ particleCount: 40, spread: 60, origin: { y: 0.7 } });
@@ -1370,7 +1320,6 @@
                     }
                 }, 850);
             } else {
-                // إجابة خاطئة
                 clickedBtn.style.background = '#EF5350';
                 clickedBtn.style.color = '#fff';
                 clickedBtn.style.borderColor = '#C62828';
@@ -1387,7 +1336,6 @@
                     if (lives <= 0) {
                         showScreen('screen-lose');
                     } else {
-                        // إعادة تفعيل باقي الأزرار للمحاولة مجدداً في نفس السؤال
                         allButtons.forEach(b => {
                             if (b !== clickedBtn) b.disabled = false;
                         });
